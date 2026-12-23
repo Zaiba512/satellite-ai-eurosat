@@ -1,56 +1,41 @@
-
-import streamlit as st
 import io
-import numpy as np
-import matplotlib.pyplot as plt
+
 import cv2
+import numpy as np
+import streamlit as st
+from matplotlib.figure import Figure
+from PIL import Image, ImageEnhance, ImageOps
 
-from PIL import Image, ImageEnhance
 
-
-# ==================================================
-# STREAMLIT CONFIGURATION
-# ==================================================
-
-st.set_page_config(
-    page_title="SATELLITE AI",
-    page_icon="🛰️",
-    layout="wide",
-    initial_sidebar_state="collapsed"
-)
+# Must be the first Streamlit command
+st.set_page_config(page_title="SATELLITE AI", page_icon="🛰️", layout="wide")
 
 
 # ==================================================
-# ORIGINAL DESIGN - STREAMLIT CSS
+# ORIGINAL PAGE 1 CSS - PRESERVED
+# (plus a short Streamlit adapter section at the end)
 # ==================================================
 
 tech_css = """
 @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700;800&display=swap');
 
-html, body, [class*="css"] {
+.stApp {
+    background: #F4F5FF !important;
+    color: #25245A !important;
     font-family: 'Poppins', sans-serif !important;
-    color: #25245A;
 }
 
-[data-testid="stAppViewContainer"] {
-    background: #F4F5FF;
-}
-
-.block-container {
-    max-width: 1200px;
-    padding-top: 2rem;
-}
-
-/* GENERAL HEADINGS */
-
+/* GENERAL FONTS */
 h1, h2, h3 {
     font-family: 'Cinzel', serif !important;
-    letter-spacing: 1px;
-    color: #51439B;
+    letter-spacing: 1px !important;
+}
+
+p, button, input, label {
+    font-family: 'Poppins', sans-serif !important;
 }
 
 /* GALAXY HEADER */
-
 #hero {
     position: relative;
     overflow: hidden;
@@ -70,13 +55,14 @@ h1, h2, h3 {
     margin-bottom: 22px;
 }
 
+/* TITLE ANIMATION */
 #hero h1 {
     color: white !important;
-    font-size: 43px;
-    font-weight: 800;
+    font-size: 43px !important;
+    font-weight: 800 !important;
     margin: 8px 0;
     opacity: 0;
-    animation: titleReveal 0.8s ease forwards;
+    animation: titleReveal 0.8s ease 0s forwards;
 }
 
 #hero h2 {
@@ -103,70 +89,49 @@ h1, h2, h3 {
     }
 }
 
-/* SATELLITE ORBIT - ORIGINAL ANIMATION */
-
+/* SATELLITE ORBIT AROUND THE BANNER */
 .satellite {
     position: absolute;
     left: 8%;
     top: 15%;
     z-index: 5;
     font-size: 58px;
+    line-height: 1;
     animation: satelliteOrbit 8s linear infinite;
     pointer-events: none;
 }
 
 @keyframes satelliteOrbit {
-    0% {
-        left: 8%;
-        top: 15%;
-        transform: rotate(0deg);
-    }
-    25% {
-        left: 88%;
-        top: 15%;
-        transform: rotate(90deg);
-    }
-    50% {
-        left: 88%;
-        top: 78%;
-        transform: rotate(180deg);
-    }
-    75% {
-        left: 8%;
-        top: 78%;
-        transform: rotate(270deg);
-    }
-    100% {
-        left: 8%;
-        top: 15%;
-        transform: rotate(360deg);
-    }
+    0%   { left: 8%;  top: 15%; transform: rotate(0deg); }
+    25%  { left: 88%; top: 15%; transform: rotate(90deg); }
+    50%  { left: 88%; top: 78%; transform: rotate(180deg); }
+    75%  { left: 8%;  top: 78%; transform: rotate(270deg); }
+    100% { left: 8%;  top: 15%; transform: rotate(360deg); }
 }
 
 /* STATISTICS */
-
 .stat {
     background: white;
     border-radius: 18px;
-    padding: 22px 10px;
+    padding: 22px;
     text-align: center;
     border: 1px solid #DDDDFB;
     box-shadow: 0 5px 18px rgba(80,70,180,0.09);
-    min-height: 105px;
+    margin-bottom: 8px;
 }
 
 .stat h2 {
     color: #6941D9 !important;
-    font-size: 31px;
+    font-size: 31px !important;
     margin: 5px;
+    padding: 0 !important;
 }
 
 .stat p {
-    color: #68658B !important;
+    color: #68658B;
 }
 
 /* CONTENT CARD */
-
 .section {
     background: white;
     border-radius: 18px;
@@ -175,7 +140,6 @@ h1, h2, h3 {
 }
 
 /* ROCKET PANEL */
-
 .rocket-section {
     position: relative;
     overflow: hidden;
@@ -186,13 +150,13 @@ h1, h2, h3 {
     border: 1px solid #D8E7FA;
 }
 
-/* ROCKET */
-
+/* BIGGER ROCKET */
 .rocket {
     position: absolute;
     left: 50%;
     bottom: 5px;
     font-size: 82px;
+    line-height: 1.3;
     opacity: 0;
     transform: translateX(-50%);
 }
@@ -201,8 +165,7 @@ h1, h2, h3 {
     animation: rocketRise 2.2s ease-in-out infinite;
 }
 
-/* ROCKET FIRE */
-
+/* BIGGER FLAME */
 .rocket-flame {
     position: absolute;
     left: 50%;
@@ -217,7 +180,6 @@ h1, h2, h3 {
 }
 
 /* CLOUDS */
-
 .rocket-cloud {
     position: absolute;
     bottom: 0;
@@ -234,56 +196,28 @@ h1, h2, h3 {
     animation-delay: 1s;
 }
 
-/* ORIGINAL ROCKET MOVEMENT */
-
+/* FAST REPEATED ROCKET LAUNCH */
 @keyframes rocketRise {
-    0% {
-        bottom: 5px;
-        opacity: 0;
-        transform: translateX(-50%) scale(0.8);
-    }
-    12% {
-        opacity: 1;
-    }
-    75% {
-        bottom: 125px;
-        opacity: 1;
-        transform: translateX(-50%) scale(1.1);
-    }
-    90% {
-        bottom: 125px;
-        opacity: 0;
-    }
-    100% {
-        bottom: 5px;
-        opacity: 0;
-        transform: translateX(-50%) scale(0.8);
-    }
+    0%   { bottom: 5px;   opacity: 0; transform: translateX(-50%) scale(0.8); }
+    12%  { opacity: 1; }
+    75%  { bottom: 125px; opacity: 1; transform: translateX(-50%) scale(1.1); }
+    90%  { bottom: 125px; opacity: 0; }
+    100% { bottom: 5px;   opacity: 0; transform: translateX(-50%) scale(0.8); }
 }
 
 @keyframes rocketFire {
-    0%, 8% {
-        opacity: 0;
-    }
-    15%, 75% {
-        opacity: 1;
-    }
-    90%, 100% {
-        opacity: 0;
-    }
+    0%, 8%    { opacity: 0; }
+    15%, 75%  { opacity: 1; }
+    90%, 100% { opacity: 0; }
 }
 
+/* CLOUD MOVEMENT */
 @keyframes cloudFloat {
-    from {
-        transform: translateX(-8px);
-    }
-    to {
-        transform: translateX(8px);
-    }
+    from { transform: translateX(-8px); }
+    to   { transform: translateX(8px); }
 }
 
 /* FEATURES */
-
 .feature-item {
     padding: 12px 5px;
     border-bottom: 1px solid #EEF0FA;
@@ -293,7 +227,6 @@ h1, h2, h3 {
 }
 
 /* FOOTER */
-
 .footer {
     text-align: center;
     padding: 28px;
@@ -304,102 +237,250 @@ h1, h2, h3 {
     color: #51439B !important;
 }
 
-/* NAVIGATION */
-
-div[role="radiogroup"] {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
+/* ADDITIONAL PAGE STYLING */
+.page-card {
     background: white;
     border: 1px solid #E2E2FA;
-    border-radius: 16px;
-    padding: 12px;
+    border-radius: 18px;
+    padding: 20px;
+    margin: 12px 0;
 }
 
-div[role="radiogroup"] label {
-    background: #F0EEFF;
-    border: 1px solid #DDDDFB;
-    border-radius: 12px;
-    padding: 9px 17px;
+.page-heading {
+    color: #51439B;
+    font-family: 'Cinzel', serif;
 }
 
-div[role="radiogroup"] label:has(input:checked) {
-    background: linear-gradient(120deg, #51439B, #8064D9);
-    color: white !important;
+/* ================= STREAMLIT ADAPTERS ================= */
+
+.block-container,
+[data-testid="stMainBlockContainer"] {
+    max-width: 1280px;
+    padding-top: 4rem;
 }
 
-div[role="radiogroup"] label p {
-    color: inherit !important;
-    font-weight: 600;
+[data-testid="stHeader"] {
+    background: transparent;
 }
 
-/* BUTTONS */
+/* Streamlit sets its own font inside markdown, so restore Poppins */
+.section, .stat, .footer, .feature-item,
+[data-testid="stMarkdownContainer"] li {
+    font-family: 'Poppins', sans-serif !important;
+}
 
-.stButton > button {
+/* Keep the labels of the read-only boxes readable */
+[data-testid="stTextInput"] label p {
+    color: #25245A !important;
+    opacity: 1 !important;
+}
+
+[data-testid="stTextInput"] label {
+    opacity: 1 !important;
+}
+
+/* Hide the link icons Streamlit adds beside headings */
+[data-testid="stHeaderActionElements"] {
+    display: none !important;
+}
+
+/* Primary buttons (replaces .gr-button-primary) */
+[data-testid="stBaseButton-primary"] {
     background: linear-gradient(120deg, #51439B, #8064D9) !important;
     color: white !important;
     border: none !important;
-    border-radius: 12px !important;
-    font-family: 'Poppins', sans-serif !important;
-    font-weight: 600 !important;
 }
 
-.stButton > button:hover {
-    opacity: 0.9;
+[data-testid="stBaseButton-primary"] p {
+    color: white !important;
 }
 
-/* IMAGE UPLOADER */
+/* Upload box and read-only fields as white cards */
+[data-testid="stFileUploaderDropzone"],
+[data-testid="stTextInput"] input {
+    background: white !important;
+    border: 1px solid #E2E2FA;
+}
 
-[data-testid="stFileUploader"] {
-    background: #FAFAFF;
-    border: 1px dashed #A9A0DF;
-    border-radius: 14px;
-    padding: 12px;
+[data-testid="stTextInput"] input:disabled {
+    color: #25245A !important;
+    -webkit-text-fill-color: #25245A !important;
 }
 """
 
-st.markdown(
-    f"<style>{tech_css}</style>",
-    unsafe_allow_html=True
-)
+
+# ==================================================
+# ORIGINAL ROCKET SCROLL ANIMATION - PRESERVED
+# ==================================================
+
+launch_js = """
+<script>
+(() => {
+    if (window.rocketWatcherInstalled) {
+        return;
+    }
+    window.rocketWatcherInstalled = true;
+
+    const watchForRocket = () => {
+        const panel = document.getElementById("rocket-panel");
+
+        if (!panel || panel.dataset.watched === "yes") {
+            return;
+        }
+
+        panel.dataset.watched = "yes";
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting && !panel.dataset.started) {
+                    panel.dataset.started = "yes";
+
+                    setTimeout(() => {
+                        panel.classList.add("launch");
+                    }, 1000);
+
+                    observer.disconnect();
+                }
+            });
+        }, { threshold: 0.3 });
+
+        observer.observe(panel);
+    };
+
+    watchForRocket();
+
+    const pageObserver = new MutationObserver(watchForRocket);
+
+    pageObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+    });
+})();
+</script>
+"""
+
+
+def render_html(html):
+    """Render raw HTML through st.markdown.
+
+    Markdown treats indented lines as code blocks and ends an HTML block at a
+    blank line, so both are removed to stop tags showing up as plain text.
+    """
+    cleaned = "\n".join(line.strip() for line in html.splitlines() if line.strip())
+    st.markdown(cleaned, unsafe_allow_html=True)
+
+
+def stat_row(stats):
+    for column, (value, label) in zip(st.columns(len(stats)), stats):
+        with column:
+            render_html(f'<div class="stat"><h2>{value}</h2><p>{label}</p></div>')
 
 
 # ==================================================
-# IMAGE INFORMATION FUNCTION
+# SESSION STATE (shared between all pages)
+# ==================================================
+
+WAITING_MESSAGE = "⏳ Waiting for image upload..."
+PROCESS_HINT = "⏳ Upload an image on the Image Processing tab first."
+
+DEFAULTS = {
+    "uploaded_image": None,
+    "status": WAITING_MESSAGE,
+    "info_dimensions": "",
+    "info_format": "",
+    "info_mode": "",
+    "info_size": "",
+    "result": None,
+    "processing_status": PROCESS_HINT,
+    "uploader_version": 0,
+}
+
+for key, value in DEFAULTS.items():
+    st.session_state.setdefault(key, value)
+
+
+def uploader_key():
+    return f"input_image_{st.session_state.uploader_version}"
+
+
+def open_image(uploaded_file):
+    """Return a PIL image, or None if the file cannot be read."""
+    try:
+        image = Image.open(io.BytesIO(uploaded_file.getvalue()))
+        return ImageOps.exif_transpose(image)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        return None
+
+
+# ==================================================
+# PAGE 2 FUNCTION - IMAGE INFORMATION
 # ==================================================
 
 def get_image_information(image):
 
     if image is None:
-        return None
+        return (
+            None,
+            "⚠️ Please upload an image.",
+            "", "", "", ""
+        )
 
     original_mode = image.mode
-    rgb_image = image.convert("RGB")
+
+    image = image.convert("RGB")
 
     buffer = io.BytesIO()
-    rgb_image.save(buffer, format="PNG")
+    image.save(buffer, format="PNG")
 
     image_size = len(buffer.getvalue()) / 1024
 
-    return {
-        "image": rgb_image,
-        "dimensions": f"{image.width} × {image.height} pixels",
-        "format": "PNG",
-        "mode": original_mode,
-        "size": f"{image_size:.2f} KB"
-    }
+    return (
+        image,
+        "✅ Image uploaded successfully!",
+        f"{image.width} × {image.height} pixels",
+        "PNG",
+        original_mode,
+        f"{image_size:.2f} KB"
+    )
+
+
+def process_upload():
+    uploaded_file = st.session_state.get(uploader_key())
+    image = open_image(uploaded_file) if uploaded_file else None
+
+    (
+        st.session_state.uploaded_image,
+        st.session_state.status,
+        st.session_state.info_dimensions,
+        st.session_state.info_format,
+        st.session_state.info_mode,
+        st.session_state.info_size,
+    ) = get_image_information(image)
+
+
+def clear_image():
+    for key in (
+        "uploaded_image", "status", "info_dimensions",
+        "info_format", "info_mode", "info_size",
+    ):
+        st.session_state[key] = DEFAULTS[key]
+
+    # A new widget key gives a fresh, empty file uploader
+    st.session_state.uploader_version += 1
 
 
 # ==================================================
-# IMAGE PROCESSING FUNCTION
-# SAME FIVE ORIGINAL OPERATIONS
+# PAGE 3 FUNCTION - IMAGE PROCESSING OPERATIONS
 # ==================================================
 
 def process_image(image, operation):
 
     if image is None:
-        return None, None, None
+        return (
+            None,
+            None,
+            "⚠️ Please upload an image on Page 2 first."
+        )
 
     original = image.convert("RGB")
     image_array = np.array(original)
@@ -460,11 +541,17 @@ def process_image(image, operation):
 
         processed = np.array(enhanced)
 
-    result_image = Image.fromarray(processed)
+    return (
+        original,
+        processed,
+        f"✅ Successfully applied: {operation}"
+    )
 
-    # HISTOGRAM GENERATION
 
-    fig, ax = plt.subplots(figsize=(8, 4))
+def make_histogram(processed):
+    # Figure() is used instead of pyplot so figures do not pile up in memory
+    fig = Figure(figsize=(8, 4))
+    ax = fig.subplots()
 
     if len(processed.shape) == 2:
 
@@ -495,282 +582,162 @@ def process_image(image, operation):
 
     fig.tight_layout()
 
-    return original, result_image, fig
+    return fig
+
+
+def run_processing():
+    original, processed, message = process_image(
+        st.session_state.uploaded_image,
+        st.session_state.processing_choice
+    )
+
+    st.session_state.result = (
+        None if processed is None else (original, processed)
+    )
+    st.session_state.processing_status = message
 
 
 # ==================================================
-# SESSION STATE
+# STYLES, HEADER AND STATISTICS
 # ==================================================
 
-defaults = {
-    "uploaded_image": None,
-    "image_info": None,
-    "processed_result": None,
-    "processing_message": "⏳ Upload an image on the Image Processing page first."
-}
+render_html(f"<style>{tech_css}</style>")
 
-for key, value in defaults.items():
-    if key not in st.session_state:
-        st.session_state[key] = value
-
-
-def clear_image():
-
-    st.session_state.uploaded_image = None
-    st.session_state.image_info = None
-    st.session_state.processed_result = None
-    st.session_state.processing_message = "⏳ Upload an image on the Image Processing page first."
-    st.session_state.satellite_image_uploader = None
-
-
-# ==================================================
-# ORIGINAL GALAXY HEADER
-# ==================================================
-
-st.markdown("""
+render_html("""
 <div id="hero">
-
     <div class="satellite">🛰️</div>
-
     <h1>🌍 SATELLITE AI</h1>
-
     <h2>Next-Generation Earth Intelligence</h2>
-
-    <p>
-        Transform satellite imagery into intelligent insights.
-    </p>
-
+    <p>Transform satellite imagery into intelligent insights.</p>
 </div>
-""", unsafe_allow_html=True)
+""")
 
-
-# ==================================================
-# ORIGINAL TOP STATISTICS
-# ==================================================
-
-c1, c2, c3 = st.columns(3)
-
-with c1:
-    st.markdown("""
-    <div class="stat">
-        <h2>82.30%</h2>
-        <p>🎯 CNN Test Accuracy</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with c2:
-    st.markdown("""
-    <div class="stat">
-        <h2>10</h2>
-        <p>🌎 Land-cover Classes</p>
-    </div>
-    """, unsafe_allow_html=True)
-
-with c3:
-    st.markdown("""
-    <div class="stat">
-        <h2>27K</h2>
-        <p>🖼️ Dataset Images</p>
-    </div>
-    """, unsafe_allow_html=True)
-
+stat_row([
+    ("82.30%", "🎯 CNN Test Accuracy"),
+    ("10", "🌎 Land-cover Classes"),
+    ("27K", "🖼️ Dataset Images"),
+])
 
 st.markdown("## ✨ Explore the AI Platform")
 
-
-# ==================================================
-# PAGE NAVIGATION
-# ==================================================
-
-page = st.radio(
-    "Navigation",
-    [
-        "🏠 Home",
-        "🎨 Image Processing",
-        "🤖 AI Classification",
-        "📊 Analytics"
-    ],
-    horizontal=True,
-    label_visibility="collapsed"
-)
+home_tab, processing_tab, ai_tab, analytics_tab = st.tabs([
+    "🏠 Home",
+    "🎨 Image Processing",
+    "🤖 AI Classification",
+    "📊 Analytics",
+])
 
 
 # ==================================================
 # PAGE 1 - HOME
 # ==================================================
 
-if page == "🏠 Home":
+with home_tab:
 
-    st.markdown("""
+    render_html("""
     <div class="section">
-
         <h2>Welcome to the Future of Earth Observation 🌍</h2>
-
         <p>
             Discover an intelligent satellite image analysis
             platform powered by deep learning and computer vision.
         </p>
-
         <h2>🚀 Platform Features</h2>
-
-        <div class="rocket-section launch" id="rocket-panel">
-
+        <div class="rocket-section" id="rocket-panel">
             <div class="rocket-cloud left">☁️</div>
             <div class="rocket-cloud right">☁️</div>
-
             <div class="rocket-flame">🔥</div>
             <div class="rocket">🚀</div>
-
         </div>
-
-        <div class="feature-item">
-            🖼️ Image Enhancement and Visualization
-        </div>
-
-        <div class="feature-item">
-            🔍 Filtering and Edge Detection
-        </div>
-
-        <div class="feature-item">
-            🌈 Segmentation and Morphological Operations
-        </div>
-
-        <div class="feature-item">
-            📡 Fourier Transform and Image Compression
-        </div>
-
-        <div class="feature-item">
-            🎨 Colour, Texture and Shape Analysis
-        </div>
-
-        <div class="feature-item">
-            🤖 AI-Based Land-cover Classification
-        </div>
-
-        <div class="feature-item">
-            📊 Model Performance Evaluation
-        </div>
-
+        <div class="feature-item">🖼️ Image Enhancement and Visualization</div>
+        <div class="feature-item">🔍 Filtering and Edge Detection</div>
+        <div class="feature-item">🌈 Segmentation and Morphological Operations</div>
+        <div class="feature-item">📡 Fourier Transform and Image Compression</div>
+        <div class="feature-item">🎨 Colour, Texture and Shape Analysis</div>
+        <div class="feature-item">🤖 AI-Based Land-cover Classification</div>
+        <div class="feature-item">📊 Model Performance Evaluation</div>
     </div>
-    """, unsafe_allow_html=True)
+    """)
 
 
 # ==================================================
 # PAGE 2 - IMAGE PROCESSING
 # ==================================================
 
-elif page == "🎨 Image Processing":
+with processing_tab:
 
-    st.markdown("""
-    # 🛰️ IMAGE PROCESSING STUDIO
-
-    ### Upload and explore your satellite image
-
-    Upload an image to view its preview, dimensions,
-    colour mode and file information.
-
-    ---
-    """)
-
-    uploaded_file = st.file_uploader(
-        "📤 Upload Satellite Image",
-        type=["png", "jpg", "jpeg", "tif", "tiff"],
-        key="satellite_image_uploader"
+    st.markdown("# 🛰️ IMAGE PROCESSING STUDIO")
+    st.markdown("### Upload and explore your satellite image")
+    st.markdown(
+        "Upload an image to view its preview, dimensions, "
+        "colour mode and file information."
     )
+    st.markdown("---")
 
-    if uploaded_file is not None:
+    input_column, preview_column = st.columns(2)
 
-        try:
-            st.session_state.uploaded_image = Image.open(
-                io.BytesIO(uploaded_file.getvalue())
-            ).copy()
-
-        except Exception as error:
-            st.error(f"Could not open this image: {error}")
-
-    left, right = st.columns(2)
-
-    with left:
-
-        st.markdown("### 📤 Uploaded Image")
-
-        if st.session_state.uploaded_image is not None:
-            st.image(
-                st.session_state.uploaded_image,
-                use_container_width=True
-            )
-        else:
-            st.info("Upload an image to see it here.")
-
-    with right:
-
-        st.markdown("### 🖼️ Image Preview")
-
-        if st.session_state.image_info is not None:
-            st.image(
-                st.session_state.image_info["image"],
-                use_container_width=True
-            )
-
-        elif st.session_state.uploaded_image is not None:
-            st.image(
-                st.session_state.uploaded_image.convert("RGB"),
-                use_container_width=True
-            )
-
-        else:
-            st.info("Your image preview will appear here.")
-
-    if st.button("🚀 Process Upload"):
-
-        info = get_image_information(
-            st.session_state.uploaded_image
+    with input_column:
+        uploaded_file = st.file_uploader(
+            "📤 Upload Satellite Image",
+            type=["png", "jpg", "jpeg", "bmp", "gif", "tif", "tiff", "webp"],
+            key=uploader_key()
         )
 
-        if info is None:
-            st.warning("⚠️ Please upload an image.")
+        if uploaded_file:
+            selected_image = open_image(uploaded_file)
 
+            if selected_image is None:
+                st.error("This file could not be read as an image.")
+            else:
+                st.image(selected_image.convert("RGB"), width="stretch")
+
+    with preview_column:
+        st.markdown("🖼️ Image Preview")
+
+        if st.session_state.uploaded_image is None:
+            st.info("The preview appears here after you press Process Upload.")
         else:
-            st.session_state.image_info = info
-            st.success("✅ Image uploaded successfully!")
+            st.image(st.session_state.uploaded_image, width="stretch")
 
-    if st.session_state.image_info is not None:
+    st.markdown(st.session_state.status)
 
-        info = st.session_state.image_info
+    st.markdown("## 📊 IMAGE INFORMATION")
 
-        st.markdown("## 📊 IMAGE INFORMATION")
+    # These text boxes have no key, so they always show the current value
+    left, right = st.columns(2)
+    left.text_input(
+        "Image Dimensions",
+        value=st.session_state.info_dimensions,
+        disabled=True
+    )
+    right.text_input(
+        "Preview Format",
+        value=st.session_state.info_format,
+        disabled=True
+    )
 
-        a, b = st.columns(2)
+    left, right = st.columns(2)
+    left.text_input(
+        "Original Colour Mode",
+        value=st.session_state.info_mode,
+        disabled=True
+    )
+    right.text_input(
+        "PNG Preview Size",
+        value=st.session_state.info_size,
+        disabled=True
+    )
 
-        with a:
-            st.text_input(
-                "Image Dimensions",
-                value=info["dimensions"],
-                disabled=True
-            )
-
-            st.text_input(
-                "Original Colour Mode",
-                value=info["mode"],
-                disabled=True
-            )
-
-        with b:
-            st.text_input(
-                "Preview Format",
-                value=info["format"],
-                disabled=True
-            )
-
-            st.text_input(
-                "PNG Preview Size",
-                value=info["size"],
-                disabled=True
-            )
-
-    st.button(
+    left, right = st.columns(2)
+    left.button(
+        "🚀 Process Upload",
+        type="primary",
+        on_click=process_upload,
+        width="stretch"
+    )
+    right.button(
         "🗑️ Clear Image",
-        on_click=clear_image
+        on_click=clear_image,
+        width="stretch"
     )
 
 
@@ -778,20 +745,17 @@ elif page == "🎨 Image Processing":
 # PAGE 3 - AI CLASSIFICATION
 # ==================================================
 
-elif page == "🤖 AI Classification":
+with ai_tab:
 
-    st.markdown("""
-    # 🤖 AI IMAGE ANALYSIS CENTRE
+    st.markdown("# 🤖 AI IMAGE ANALYSIS CENTRE")
+    st.markdown("### Apply computer vision techniques to satellite images")
+    st.markdown(
+        "Select an operation and analyse the processed image "
+        "along with its intensity histogram."
+    )
+    st.markdown("---")
 
-    ### Apply computer vision techniques to satellite images
-
-    Select an operation and analyse the processed image
-    along with its intensity histogram.
-
-    ---
-    """)
-
-    operation = st.selectbox(
+    st.selectbox(
         "🎨 Select Image Processing Technique",
         [
             "Grayscale Conversion",
@@ -799,195 +763,96 @@ elif page == "🤖 AI Classification":
             "Gaussian Filtering",
             "Image Sharpening",
             "Contrast Enhancement"
-        ]
+        ],
+        key="processing_choice"
     )
 
-    if st.button("⚡ Process Image"):
+    st.button(
+        "⚡ Process Image",
+        type="primary",
+        on_click=run_processing,
+        width="stretch"
+    )
 
-        if st.session_state.uploaded_image is None:
+    st.markdown(st.session_state.processing_status)
 
-            st.session_state.processing_message = (
-                "⚠️ Please upload an image on the Image Processing page first."
-            )
+    st.markdown("## 🖼️ IMAGE COMPARISON")
 
-            st.session_state.processed_result = None
+    original_column, processed_column = st.columns(2)
+    original_column.markdown("Original Image")
+    processed_column.markdown("Processed Image")
 
-        else:
+    if st.session_state.result is not None:
+        original, processed = st.session_state.result
+        original_column.image(original, width="stretch")
+        processed_column.image(processed, width="stretch")
 
-            original, processed, fig = process_image(
-                st.session_state.uploaded_image,
-                operation
-            )
+    st.markdown("## 📊 HISTOGRAM ANALYSIS")
 
-            st.session_state.processed_result = {
-                "original": original,
-                "processed": processed,
-                "figure": fig
-            }
-
-            st.session_state.processing_message = (
-                f"✅ Successfully applied: {operation}"
-            )
-
-    st.info(st.session_state.processing_message)
-
-    if st.session_state.processed_result is not None:
-
-        result = st.session_state.processed_result
-
-        st.markdown("## 🖼️ IMAGE COMPARISON")
-
-        original_col, processed_col = st.columns(2)
-
-        with original_col:
-            st.image(
-                result["original"],
-                caption="Original Image",
-                use_container_width=True
-            )
-
-        with processed_col:
-            st.image(
-                result["processed"],
-                caption="Processed Image",
-                use_container_width=True
-            )
-
-        st.markdown("## 📊 HISTOGRAM ANALYSIS")
-
-        st.pyplot(
-            result["figure"],
-            use_container_width=True
-        )
+    if st.session_state.result is not None:
+        st.pyplot(make_histogram(st.session_state.result[1]))
+    else:
+        st.info("The image intensity histogram appears here after processing.")
 
 
 # ==================================================
 # PAGE 4 - ANALYTICS
 # ==================================================
 
-elif page == "📊 Analytics":
+with analytics_tab:
 
-    st.markdown("""
-    # 📊 INTELLIGENT MODEL ANALYTICS
-
-    ### EuroSAT CNN Model Performance
-
-    Explore the evaluation results obtained from
-    the trained satellite image classification model.
-
-    ---
-    """)
+    st.markdown("# 📊 INTELLIGENT MODEL ANALYTICS")
+    st.markdown("### EuroSAT CNN Model Performance")
+    st.markdown(
+        "Explore the evaluation results obtained from "
+        "the trained satellite image classification model."
+    )
+    st.markdown("---")
 
     st.markdown("## 🎯 MODEL PERFORMANCE")
-
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-        st.markdown("""
-        <div class="stat">
-            <h2>82.30%</h2>
-            <p>🎯 Test Accuracy</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c2:
-        st.markdown("""
-        <div class="stat">
-            <h2>0.53066</h2>
-            <p>📉 Test Loss</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c3:
-        st.markdown("""
-        <div class="stat">
-            <h2>18.65 MB</h2>
-            <p>💾 CNN Model Size</p>
-        </div>
-        """, unsafe_allow_html=True)
+    stat_row([
+        ("82.30%", "🎯 Test Accuracy"),
+        ("0.53066", "📉 Test Loss"),
+        ("18.65 MB", "💾 CNN Model Size"),
+    ])
 
     st.markdown("## 🖼️ IMAGE QUALITY METRICS")
-
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-        st.markdown("""
-        <div class="stat">
-            <h2>638.93</h2>
-            <p>📐 Mean Squared Error</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c2:
-        st.markdown("""
-        <div class="stat">
-            <h2>20.08</h2>
-            <p>🔍 PSNR (dB)</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c3:
-        st.markdown("""
-        <div class="stat">
-            <h2>0.4031</h2>
-            <p>🌈 SSIM</p>
-        </div>
-        """, unsafe_allow_html=True)
+    stat_row([
+        ("638.93", "📐 Mean Squared Error"),
+        ("20.08", "🔍 PSNR (dB)"),
+        ("0.4031", "🌈 SSIM"),
+    ])
 
     st.markdown("## ⚡ COMPUTATIONAL PERFORMANCE")
-
-    c1, c2, c3 = st.columns(3)
-
-    with c1:
-        st.markdown("""
-        <div class="stat">
-            <h2>0.0101 s</h2>
-            <p>⏱️ Image Processing Time</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c2:
-        st.markdown("""
-        <div class="stat">
-            <h2>0.0025 s</h2>
-            <p>🚀 Average Prediction Time</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    with c3:
-        st.markdown("""
-        <div class="stat">
-            <h2>2700</h2>
-            <p>🧪 Test Images</p>
-        </div>
-        """, unsafe_allow_html=True)
+    stat_row([
+        ("0.0101 s", "⏱️ Image Processing Time"),
+        ("0.0025 s", "🚀 Average Prediction Time"),
+        ("2700", "🧪 Test Images"),
+    ])
 
     st.markdown("""
-    ## 📌 PERFORMANCE SUMMARY
+## 📌 PERFORMANCE SUMMARY
 
-    - The trained CNN achieved **82.30% test accuracy**.
-    - The model contains approximately **18.65 MB** of parameters.
-    - The test dataset contains **2,700 images**.
-    - Average prediction time was approximately **0.0025 seconds per image**.
+- The trained CNN achieved **82.30% test accuracy**.
+- The model contains approximately **18.65 MB** of parameters.
+- The test dataset contains **2,700 images**.
+- Average prediction time was approximately **0.0025 seconds per image**.
 
-    *Metrics shown are from the recorded EuroSAT project evaluation.*
-    """)
+*Metrics shown are from the recorded EuroSAT project evaluation.*
+""")
 
 
 # ==================================================
 # ORIGINAL FOOTER
 # ==================================================
 
-st.markdown("""
+render_html("""
 <div class="footer">
-
     <h3>🌍 SATELLITE AI</h3>
-
     <p>EuroSAT Satellite Image Processing Project</p>
-
-    <p>
-        Powered by Python • TensorFlow • OpenCV • Streamlit
-    </p>
-
+    <p>Powered by Python • TensorFlow • OpenCV • Gradio</p>
 </div>
-""", unsafe_allow_html=True)
+""")
+
+# Start the rocket launch watcher (runs in the browser)
+st.html(launch_js, unsafe_allow_javascript=True)

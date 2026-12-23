@@ -1,5 +1,5 @@
-streamlit
-numpy
-matplotlib
-opencv-python-headless
-Pillow
+streamlit==1.69.0
+opencv-python-headless>=4.10
+numpy>=1.26
+matplotlib>=3.8
+pillow>=10.0
